@@ -56,11 +56,6 @@ export function aiDebounceMs(): number {
   return envInt('AI_REPLY_DEBOUNCE_MS', 3000)
 }
 
-/** Stand down this long after a human agent's message. `AI_HUMAN_ACTIVE_MIN`, default 10. */
-export function aiHumanActiveMs(): number {
-  return envInt('AI_HUMAN_ACTIVE_MIN', 10) * 60_000
-}
-
 /** A thread owned by a human (assigned / handed off) gets AI help again
  *  once nobody has sent anything for this long. `AI_HANDOFF_PATIENCE_MIN`, default 30. */
 export function aiHandoffPatienceMs(): number {

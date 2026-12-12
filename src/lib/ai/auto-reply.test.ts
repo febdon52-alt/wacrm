@@ -178,12 +178,13 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('stands down while a human agent wrote recently', async () => {
+  it('answers right after "Kembalikan ke AI" even if an agent wrote a minute ago', async () => {
     h.state.latestOutbound = [
       { sender_type: 'agent', ai_generated: false, created_at: new Date().toISOString() },
     ]
     await dispatchInboundToAiReply(ARGS)
-    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
   it('asks the customer to type when the inbound is an image / voice note', async () => {

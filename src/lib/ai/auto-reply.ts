@@ -9,7 +9,6 @@ import { getT } from '@/lib/i18n/translate'
 import {
   aiDebounceMs,
   aiHandoffPatienceMs,
-  aiHumanActiveMs,
   aiReplyWhenOwned,
 } from './defaults'
 import { isOpenNow, parseBusinessHours } from './hours'
@@ -89,9 +88,9 @@ export async function dispatchInboundToAiReply(
 
     // Who may speak? Never talk over a human or an automation that already
     // answered, but never leave the customer hanging either:
-    //  - AI-owned thread: stand down only if an agent wrote in the last
-    //    AI_HUMAN_ACTIVE_MIN minutes, or a flow/automation replied seconds
-    //    ago (they run before us, so their reply already exists).
+    //  - AI-owned thread: stand down only if a flow/automation replied seconds
+    //    ago (they run before us, so their reply already exists). A seller's
+    //    reply pauses the AI through the thread's pause flag instead.
     //  - Human-owned thread (assigned / handed off): the AI steps back in
     //    only once nobody has written for AI_HANDOFF_PATIENCE_MIN minutes.
     const owned = !!conv.assigned_agent_id || !!conv.ai_autoreply_disabled
@@ -106,9 +105,14 @@ export async function dispatchInboundToAiReply(
       const ageMs = Date.now() - new Date(lastOut.created_at).getTime()
       if (owned) {
         if (ageMs < aiHandoffPatienceMs()) return
-      } else if (lastOut.sender_type === 'agent') {
-        if (ageMs < aiHumanActiveMs()) return
-      } else if (!lastOut.ai_generated && ageMs < AUTOMATION_QUIET_MS) {
+      } else if (
+        lastOut.sender_type !== 'agent' &&
+        !lastOut.ai_generated &&
+        ageMs < AUTOMATION_QUIET_MS
+      ) {
+        // A seller's own reply is handled by the pause flag (set when they
+        // send from the inbox), so "Kembalikan ke AI" is never blocked by
+        // an agent message that is only minutes old.
         return
       }
     }
@@ -403,6 +407,7 @@ async function handOffToHuman(args: {
     .from('conversations')
     .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
     .eq('id', conversationId)
+  await notifyAdminsOfHandoff(db, args.accountId, conversationId, args.contactId, config.handoffAgentId)
   // Only assign when a target is configured AND the thread isn't already
   // owned — never stomp an existing human assignment.
   if (config.handoffAgentId) {
@@ -434,4 +439,48 @@ async function latestOutbound(
     .limit(1)
   if (error || !data || data.length === 0) return null
   return data[0] as OutboundRow
+}
+
+/**
+ * Put a notification in the bell of every owner/admin so nobody has to hunt
+ * for the buyer the AI just handed over. (The assigned handoff agent already
+ * gets the standard "assigned" notification, so they are skipped.) Best-effort.
+ */
+async function notifyAdminsOfHandoff(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  conversationId: string,
+  contactId: string,
+  handoffAgentId: string | null,
+): Promise<void> {
+  try {
+    const [{ data: admins }, { data: contact }] = await Promise.all([
+      db
+        .from('profiles')
+        .select('user_id')
+        .eq('account_id', accountId)
+        .in('account_role', ['owner', 'admin']),
+      db.from('contacts').select('name, phone').eq('id', contactId).maybeSingle(),
+    ])
+    const recipients = (admins ?? [])
+      .map((a) => a.user_id as string)
+      .filter((id) => id && id !== handoffAgentId)
+    if (recipients.length === 0) return
+    const t = getT('Handoff')
+    const name = contact?.name || contact?.phone || ''
+    const { error } = await db.from('notifications').insert(
+      recipients.map((user_id) => ({
+        account_id: accountId,
+        user_id,
+        type: 'conversation_assigned',
+        conversation_id: conversationId,
+        contact_id: contactId,
+        title: t('notifyTitle'),
+        body: t('notifyBody', { name }),
+      })),
+    )
+    if (error) console.error('[ai auto-reply] handoff notification failed:', error.message)
+  } catch (err) {
+    console.error('[ai auto-reply] handoff notification threw:', err)
+  }
 }
