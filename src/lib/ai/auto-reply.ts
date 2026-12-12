@@ -17,6 +17,7 @@ import { isOpenNow, parseBusinessHours } from './hours'
 const AUTOMATION_QUIET_MS = 60_000
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
+import { detectEscalation } from './escalation'
 import {
   engineSendText,
   loadAccountMetaCredentials,
@@ -245,7 +246,13 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    if (handoff || !text) {
+    // The flag must not depend on the model remembering to emit the sentinel:
+    // an explicit request for a human, a complaint, or the model promising an
+    // admin follow-up all put the buyer in the admin queue. The reply itself
+    // is still sent, so the buyer is never left hanging.
+    const escalation = handoff ? null : detectEscalation(messages, text)
+
+    if (handoff || escalation || !text) {
       // The model can't (or shouldn't) fully answer. The customer still
       // gets a message — the model's own text when it wrote one, else the
       // holding message — and then the thread goes to a human.
