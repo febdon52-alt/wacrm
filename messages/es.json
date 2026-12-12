@@ -547,7 +547,18 @@
       "removeTag": "Quitar {tag}",
       "tagUpdateFailed": "No se pudieron actualizar las etiquetas del contacto.",
       "noDeals": "Sin negocios",
-      "addNotePlaceholder": "Agregar una nota..."
+      "addNotePlaceholder": "Agregar una nota...",
+      "createTag": {
+        "menu": "Crear etiqueta nueva…",
+        "title": "Crear etiqueta nueva",
+        "description": "Las etiquetas agrupan a tus compradores. La nueva etiqueta se añade a este contacto de inmediato.",
+        "placeholder": "Nombre, p. ej. Cliente fiel",
+        "nameRequired": "Escribe primero un nombre.",
+        "created": "Etiqueta \"{name}\" creada y añadida.",
+        "failed": "No se pudo crear la etiqueta.",
+        "cancel": "Cancelar",
+        "create": "Crear y añadir"
+      }
     },
     "aiBanner": {
       "pausedTitle": "El asistente de IA está en pausa aquí",

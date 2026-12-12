@@ -527,7 +527,18 @@
       "removeTag": "Hapus {tag}",
       "tagUpdateFailed": "Tidak bisa memperbarui label kontak.",
       "noDeals": "Tidak ada transaksi",
-      "addNotePlaceholder": "Tambah catatan..."
+      "addNotePlaceholder": "Tambah catatan...",
+      "createTag": {
+        "menu": "Buat label baru…",
+        "title": "Buat label baru",
+        "description": "Label dipakai untuk mengelompokkan pembeli. Label baru langsung dipasang ke kontak ini.",
+        "placeholder": "Nama label, mis. Pelanggan setia",
+        "nameRequired": "Isi nama label dulu.",
+        "created": "Label \"{name}\" dibuat dan dipasang.",
+        "failed": "Gagal membuat label.",
+        "cancel": "Batal",
+        "create": "Buat dan pasang"
+      }
     },
     "aiBanner": {
       "pausedTitle": "AI dijeda di chat ini. Pencet \"Kembalikan ke AI\" untuk mengaktifkannya lagi",
