@@ -9,7 +9,6 @@ import { getT } from '@/lib/i18n/translate'
 import {
   aiDebounceMs,
   aiHandoffPatienceMs,
-  aiHumanActiveMs,
   aiReplyWhenOwned,
 } from './defaults'
 import { isOpenNow, parseBusinessHours } from './hours'
@@ -89,9 +88,9 @@ export async function dispatchInboundToAiReply(
 
     // Who may speak? Never talk over a human or an automation that already
     // answered, but never leave the customer hanging either:
-    //  - AI-owned thread: stand down only if an agent wrote in the last
-    //    AI_HUMAN_ACTIVE_MIN minutes, or a flow/automation replied seconds
-    //    ago (they run before us, so their reply already exists).
+    //  - AI-owned thread: stand down only if a flow/automation replied seconds
+    //    ago (they run before us, so their reply already exists). A seller's
+    //    reply pauses the AI through the thread's pause flag instead.
     //  - Human-owned thread (assigned / handed off): the AI steps back in
     //    only once nobody has written for AI_HANDOFF_PATIENCE_MIN minutes.
     const owned = !!conv.assigned_agent_id || !!conv.ai_autoreply_disabled
@@ -106,9 +105,14 @@ export async function dispatchInboundToAiReply(
       const ageMs = Date.now() - new Date(lastOut.created_at).getTime()
       if (owned) {
         if (ageMs < aiHandoffPatienceMs()) return
-      } else if (lastOut.sender_type === 'agent') {
-        if (ageMs < aiHumanActiveMs()) return
-      } else if (!lastOut.ai_generated && ageMs < AUTOMATION_QUIET_MS) {
+      } else if (
+        lastOut.sender_type !== 'agent' &&
+        !lastOut.ai_generated &&
+        ageMs < AUTOMATION_QUIET_MS
+      ) {
+        // A seller's own reply is handled by the pause flag (set when they
+        // send from the inbox), so "Kembalikan ke AI" is never blocked by
+        // an agent message that is only minutes old.
         return
       }
     }
