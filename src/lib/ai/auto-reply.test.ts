@@ -384,6 +384,18 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updates).toHaveLength(0)
   })
 
+  it('flags the buyer for an admin when they ask for one, even if the model did not hand off', async () => {
+    h.buildConversationContext.mockResolvedValue([
+      { role: 'user', content: 'saya mau bicara dengan admin' },
+    ])
+    h.generateReply.mockResolvedValue({ text: 'Baik Kak, mohon ditunggu ya.', handoff: false })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText.mock.calls[0][0].text).toBe('Baik Kak, mohon ditunggu ya.')
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.state.updatePayload?.ai_handoff_summary).toBeTruthy()
+  })
+
   it('routes to the configured handoff agent on handoff', async () => {
     h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }))
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
