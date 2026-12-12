@@ -350,7 +350,9 @@
       "noConversations": "Percakapan tidak ditemukan",
       "noMessagesYet": "Belum ada pesan",
       "unknown": "Tidak diketahui",
-      "newMessage": "Pesan baru"
+      "newMessage": "Pesan baru",
+      "filterNeedsAdmin": "Butuh admin",
+      "needsAdmin": "Butuh admin"
     },
     "messageThread": {
       "backToConversations": "Kembali ke percakapan",
@@ -535,7 +537,8 @@
       "tookOver": "Anda mengambil alih chat ini. AI dijeda.",
       "resumed": "Chat dikembalikan ke AI.",
       "updateError": "Tidak bisa memperbarui asisten AI.",
-      "networkError": "Tidak bisa menghubungi server."
+      "networkError": "Tidak bisa menghubungi server.",
+      "handedOffTitle": "DILEMPAR KE ADMIN — pembeli ini menunggu balasan Anda. Setelah Anda membalas, tanda ini hilang."
     },
     "newConversation": {
       "title": "Pesan baru",
@@ -2510,7 +2513,9 @@
     "lastMessage": " Pesan terakhir pelanggan: “{message}”",
     "holding": "Terima kasih sudah menghubungi kami, Kak. Pesan Kakak sudah kami terima dan tim kami akan segera membalas.",
     "holdingAfterHours": "Terima kasih sudah menghubungi kami, Kak. Saat ini tim kami sedang di luar jam layanan dan akan membalas mulai pukul {time}.",
-    "askText": "Maaf Kak, saya belum bisa membuka gambar, voice note, atau file. Boleh Kakak tuliskan pertanyaannya? Tim kami juga akan membantu secepatnya."
+    "askText": "Maaf Kak, saya belum bisa membuka gambar, voice note, atau file. Boleh Kakak tuliskan pertanyaannya? Tim kami juga akan membantu secepatnya.",
+    "notifyTitle": "Pembeli butuh admin",
+    "notifyBody": "{name} dilempar AI ke admin. Buka chat dan balas."
   },
   "Metadata": {
     "description": "CRM WhatsApp yang bisa dipasang sendiri."

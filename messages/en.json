@@ -350,7 +350,9 @@
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
       "unknown": "Unknown",
-      "newMessage": "New message"
+      "newMessage": "New message",
+      "filterNeedsAdmin": "Needs admin",
+      "needsAdmin": "Needs admin"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -555,7 +557,8 @@
       "tookOver": "You’ve taken over this chat.",
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
-      "networkError": "Couldn’t reach the server."
+      "networkError": "Couldn’t reach the server.",
+      "handedOffTitle": "HANDED TO ADMIN — this buyer is waiting for your reply. This flag clears once you reply."
     }
   },
   "PhoneCountrySelect": {
@@ -2514,7 +2517,9 @@
     "lastMessage": " Last customer message: “{message}”",
     "holding": "Thank you for your message. Our team has received it and will reply shortly.",
     "holdingAfterHours": "Thank you for your message. Our team is currently offline and will reply from {time}.",
-    "askText": "Sorry, I can't open images, voice notes or files yet. Could you type your question? Our team will also help as soon as possible."
+    "askText": "Sorry, I can't open images, voice notes or files yet. Could you type your question? Our team will also help as soon as possible.",
+    "notifyTitle": "Buyer needs an admin",
+    "notifyBody": "{name} was handed to an admin by the AI. Open the chat and reply."
   },
   "Metadata": {
     "description": "Self-hostable CRM template for WhatsApp."

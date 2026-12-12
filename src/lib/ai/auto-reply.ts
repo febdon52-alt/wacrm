@@ -403,6 +403,7 @@ async function handOffToHuman(args: {
     .from('conversations')
     .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
     .eq('id', conversationId)
+  await notifyAdminsOfHandoff(db, args.accountId, conversationId, args.contactId, config.handoffAgentId)
   // Only assign when a target is configured AND the thread isn't already
   // owned — never stomp an existing human assignment.
   if (config.handoffAgentId) {
@@ -434,4 +435,48 @@ async function latestOutbound(
     .limit(1)
   if (error || !data || data.length === 0) return null
   return data[0] as OutboundRow
+}
+
+/**
+ * Put a notification in the bell of every owner/admin so nobody has to hunt
+ * for the buyer the AI just handed over. (The assigned handoff agent already
+ * gets the standard "assigned" notification, so they are skipped.) Best-effort.
+ */
+async function notifyAdminsOfHandoff(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+  conversationId: string,
+  contactId: string,
+  handoffAgentId: string | null,
+): Promise<void> {
+  try {
+    const [{ data: admins }, { data: contact }] = await Promise.all([
+      db
+        .from('profiles')
+        .select('user_id')
+        .eq('account_id', accountId)
+        .in('account_role', ['owner', 'admin']),
+      db.from('contacts').select('name, phone').eq('id', contactId).maybeSingle(),
+    ])
+    const recipients = (admins ?? [])
+      .map((a) => a.user_id as string)
+      .filter((id) => id && id !== handoffAgentId)
+    if (recipients.length === 0) return
+    const t = getT('Handoff')
+    const name = contact?.name || contact?.phone || ''
+    const { error } = await db.from('notifications').insert(
+      recipients.map((user_id) => ({
+        account_id: accountId,
+        user_id,
+        type: 'conversation_assigned',
+        conversation_id: conversationId,
+        contact_id: contactId,
+        title: t('notifyTitle'),
+        body: t('notifyBody', { name }),
+      })),
+    )
+    if (error) console.error('[ai auto-reply] handoff notification failed:', error.message)
+  } catch (err) {
+    console.error('[ai auto-reply] handoff notification threw:', err)
+  }
 }

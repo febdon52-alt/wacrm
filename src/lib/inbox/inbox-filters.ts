@@ -2,6 +2,7 @@ import type { Conversation, ConversationStatus } from "@/types";
 
 export const INBOX_FILTERS = [
   "all",
+  "needs_admin",
   "unread",
   "waiting",
   "unassigned",
@@ -20,6 +21,16 @@ export function parseInboxFilter(raw: string | null | undefined): InboxFilter {
   return (INBOX_FILTERS as readonly string[]).includes(raw ?? "")
     ? (raw as InboxFilter)
     : "all";
+}
+
+/** The AI handed this buyer to a human and nobody has answered yet. A seller
+ *  reply clears the handoff note, so the flag drops by itself. */
+export function needsAdmin(c: Conversation): boolean {
+  return (
+    c.status !== "closed" &&
+    !!c.ai_autoreply_disabled &&
+    !!c.ai_handoff_summary
+  );
 }
 
 export function isAwaitingReply(c: Conversation): boolean {
@@ -46,6 +57,8 @@ export function applyInboxFilter(
   switch (filter) {
     case "all":
       return conversations;
+    case "needs_admin":
+      return conversations.filter(needsAdmin).sort(byOldestInbound);
     case "unread":
       return conversations.filter((c) => c.unread_count > 0);
     case "waiting":

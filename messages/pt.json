@@ -350,7 +350,9 @@
       "noConversations": "Nenhuma conversa encontrada",
       "noMessagesYet": "Nenhuma mensagem ainda",
       "unknown": "Desconhecido",
-      "newMessage": "Nova mensagem"
+      "newMessage": "Nova mensagem",
+      "filterNeedsAdmin": "Precisa de admin",
+      "needsAdmin": "Precisa de admin"
     },
     "messageThread": {
       "backToConversations": "Voltar às conversas",
@@ -555,7 +557,8 @@
       "tookOver": "Você assumiu esta conversa.",
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
-      "networkError": "Não foi possível conectar ao servidor."
+      "networkError": "Não foi possível conectar ao servidor.",
+      "handedOffTitle": "PASSADO AO ADMIN — este comprador aguarda sua resposta. O aviso some ao responder."
     }
   },
   "PhoneCountrySelect": {
@@ -2514,7 +2517,9 @@
     "lastMessage": " Última mensagem do cliente: “{message}”",
     "holding": "Obrigado pela sua mensagem. Nossa equipe a recebeu e responderá em breve.",
     "holdingAfterHours": "Obrigado pela sua mensagem. Nossa equipe está fora do horário e responderá a partir das {time}.",
-    "askText": "Desculpe, ainda não consigo abrir imagens, áudios ou arquivos. Pode digitar sua pergunta? Nossa equipe também ajudará assim que possível."
+    "askText": "Desculpe, ainda não consigo abrir imagens, áudios ou arquivos. Pode digitar sua pergunta? Nossa equipe também ajudará assim que possível.",
+    "notifyTitle": "Comprador precisa de um admin",
+    "notifyBody": "A IA passou {name} para um admin. Abra o chat e responda."
   },
   "Metadata": {
     "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
