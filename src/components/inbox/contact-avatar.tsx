@@ -8,6 +8,8 @@ interface ContactAvatarProps {
   name: string;
   /** Tailwind size + text classes, e.g. "h-10 w-10 text-sm". */
   className?: string;
+  /** "attention" tints the avatar softly (e.g. the buyer is waiting for an admin). */
+  tone?: "default" | "attention";
 }
 
 // Soft, readable pairs (light bg / dark text) so every buyer gets a stable,
@@ -38,12 +40,24 @@ function initialOf(name: string): string | null {
 }
 
 /** Contact picture: the photo if we have one, else a coloured initial. */
-export function ContactAvatar({ avatarUrl, name, className }: ContactAvatarProps) {
+export function ContactAvatar({
+  avatarUrl,
+  name,
+  className,
+  tone = "default",
+}: ContactAvatarProps) {
   const base =
     "flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold";
   if (avatarUrl) {
     return (
-      <div className={cn(base, "bg-muted", className)}>
+      <div
+        className={cn(
+          base,
+          "bg-muted",
+          tone === "attention" && "ring-2 ring-amber-300 dark:ring-amber-500/50",
+          className,
+        )}
+      >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={avatarUrl} alt={name} className="h-full w-full object-cover" />
       </div>
@@ -51,7 +65,16 @@ export function ContactAvatar({ avatarUrl, name, className }: ContactAvatarProps
   }
   const initial = initialOf(name);
   return (
-    <div className={cn(base, colourFor(name || "?"), className)} aria-hidden>
+    <div
+      className={cn(
+        base,
+        tone === "attention"
+          ? "bg-amber-200 text-amber-900 dark:bg-amber-500/30 dark:text-amber-200"
+          : colourFor(name || "?"),
+        className,
+      )}
+      aria-hidden
+    >
       {initial ?? <User className="h-1/2 w-1/2" />}
     </div>
   );

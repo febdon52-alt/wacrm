@@ -485,7 +485,7 @@ function ConversationItem({
       onClick={handleClick}
       className={cn(
         "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        needsAdmin(conversation) && "border-l-4 border-destructive bg-destructive/5",
+        needsAdmin(conversation) && "bg-amber-50 hover:bg-amber-100/70 dark:bg-amber-500/10 dark:hover:bg-amber-500/15",
         isActive && "border-l-2 border-primary bg-muted/70"
       )}
     >
@@ -494,6 +494,7 @@ function ConversationItem({
         avatarUrl={contact?.avatar_url}
         name={displayName}
         className="h-10 w-10 text-sm"
+        tone={needsAdmin(conversation) ? "attention" : "default"}
       />
 
       {/* Content */}
@@ -505,12 +506,19 @@ function ConversationItem({
           <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
         </div>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
+          <p
+            className={cn(
+              "truncate text-xs",
+              needsAdmin(conversation)
+                ? "text-amber-800 dark:text-amber-200"
+                : "text-muted-foreground",
+            )}
+          >
             {conversation.last_message_text || t("noMessagesYet")}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             {needsAdmin(conversation) && (
-              <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold uppercase text-destructive-foreground">
+              <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
                 {t("needsAdmin")}
               </span>
             )}

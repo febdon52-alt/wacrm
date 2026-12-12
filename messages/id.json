@@ -538,7 +538,7 @@
       "resumed": "Chat dikembalikan ke AI.",
       "updateError": "Tidak bisa memperbarui asisten AI.",
       "networkError": "Tidak bisa menghubungi server.",
-      "handedOffTitle": "DILEMPAR KE ADMIN — pembeli ini menunggu balasan Anda. Setelah Anda membalas, tanda ini hilang."
+      "handedOffTitle": "Pembeli ini meminta admin. Balas untuk mengambil alih, tanda ini hilang setelah Anda membalas."
     },
     "newConversation": {
       "title": "Pesan baru",

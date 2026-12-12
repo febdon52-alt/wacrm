@@ -558,7 +558,7 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server.",
-      "handedOffTitle": "HANDED TO ADMIN — this buyer is waiting for your reply. This flag clears once you reply."
+      "handedOffTitle": "This buyer asked for an admin. Reply to take over; this note clears once you reply."
     }
   },
   "PhoneCountrySelect": {
