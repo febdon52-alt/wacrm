@@ -330,7 +330,8 @@
   },
   "Inbox": {
     "page": {
-      "whatsappNotConnected": "WhatsApp® belum tersambung. Buka Pengaturan untuk menghubungkan akun."
+      "whatsappNotConnected": "WhatsApp® belum tersambung. Buka Pengaturan untuk menghubungkan akun.",
+      "openConversationFailed": "Gagal membuka percakapan. Muat ulang kotak masuk lalu coba lagi."
     },
     "conversationList": {
       "searchPlaceholder": "Cari percakapan...",
@@ -348,7 +349,8 @@
       "clearAll": "Hapus semua",
       "noConversations": "Percakapan tidak ditemukan",
       "noMessagesYet": "Belum ada pesan",
-      "unknown": "Tidak diketahui"
+      "unknown": "Tidak diketahui",
+      "newMessage": "Pesan baru"
     },
     "messageThread": {
       "backToConversations": "Kembali ke percakapan",
@@ -534,6 +536,26 @@
       "resumed": "AI dilanjutkan.",
       "updateError": "Tidak bisa memperbarui asisten AI.",
       "networkError": "Tidak bisa menghubungi server."
+    },
+    "newConversation": {
+      "title": "Pesan baru",
+      "description": "Pilih kontak. Kalau sudah ada percakapan dengan mereka, percakapan itu akan dibuka. Kalau belum, kirim template yang sudah disetujui untuk memulainya.",
+      "searchPlaceholder": "Cari berdasarkan nama atau nomor telepon",
+      "loadFailed": "Gagal memuat kontak",
+      "loadFailedHint": "Periksa koneksi Anda lalu coba lagi.",
+      "retry": "Coba lagi",
+      "noContacts": "Belum ada kontak",
+      "noContactsHint": "Tambahkan atau impor kontak di halaman Kontak, lalu kembali ke sini.",
+      "noMatches": "Tidak ada kontak yang cocok dengan pencarian",
+      "noMatchesHint": "Coba nama atau nomor telepon lain.",
+      "limitHint": "Menampilkan hingga {limit} kontak. Gunakan pencarian untuk mempersempit daftar.",
+      "unnamed": "Kontak tanpa nama",
+      "cancel": "Batal",
+      "lookupFailed": "Gagal memeriksa percakapan yang sudah ada. Coba lagi.",
+      "sending": "Mengirim template…",
+      "sent": "Template \"{name}\" terkirim",
+      "sendFailed": "Gagal mengirim template: {reason}",
+      "networkError": "kesalahan jaringan"
     }
   },
   "Contacts": {
@@ -682,7 +704,13 @@
       "toastCustomFieldsFailed": "Gagal menyimpan kolom khusus",
       "toastTemplateSent": "Template \"{name}\" terkirim",
       "toastTemplateFailed": "Gagal mengirim template: {reason}",
-      "networkError": "gangguan jaringan"
+      "networkError": "gangguan jaringan",
+      "referral": {
+        "cameFrom": "Berasal dari:",
+        "ad": "Iklan",
+        "post": "Postingan",
+        "other": "Rujukan"
+      }
     },
     "importModal": {
       "title": "Impor Kontak",
@@ -1028,7 +1056,9 @@
         "audienceSummary": "Ringkasan Sasaran",
         "calculating": "Menghitung…",
         "estimatedRecipients": "perkiraan penerima",
-        "selectTypeForEstimate": "Pilih jenis sasaran untuk melihat perkiraan."
+        "selectTypeForEstimate": "Pilih jenis sasaran untuk melihat perkiraan.",
+        "countryTitle": "Negara nomor telepon",
+        "countryDesc": "Hanya sertakan kontak yang nomor teleponnya diawali kode negara ini. +1 mencakup AS, Kanada, dan nomor Amerika Utara lainnya. Kontak tanpa nomor telepon tidak disertakan."
       },
       "personalize": {
         "title": "Isi Variabel",
@@ -1061,7 +1091,8 @@
         "fieldMap": {
           "name": "Nama",
           "phone": "Telepon",
-          "email": "Email"
+          "email": "Email",
+          "company": "Perusahaan"
         },
         "sampleName": "Budi Santoso",
         "sampleCompany": "PT Maju Jaya"
@@ -1663,7 +1694,17 @@
       "removeDialogDesc": "Keluarkan <bold>{name}</bold> dari akun? Ia akan keluar dari akun ini dan mendapat akun pribadi baru saat masuk lagi. Login-nya tidak dihapus.",
       "cancel": "Batal",
       "removing": "Mengeluarkan...",
-      "removeBtn": "Keluarkan anggota"
+      "removeBtn": "Keluarkan anggota",
+      "thisAccount": "akun ini",
+      "leaveTitle": "Keluar dari akun ini",
+      "leaveDescription": "Berhenti menjadi anggota akun ini. Login Anda tetap ada dan Anda melanjutkan di akun pribadi Anda sendiri.",
+      "ownerCannotLeave": "Sebagai pemilik, Anda tidak dapat keluar dari akun ini. Pindahkan kepemilikan ke anggota lain terlebih dahulu.",
+      "leaveBtn": "Keluar dari akun",
+      "leaveDialogTitle": "Keluar dari {account}?",
+      "leaveDialogDesc": "Anda akan langsung kehilangan akses ke percakapan, kontak, dan pengaturan akun ini, dan percakapan yang ditugaskan kepada Anda akan dilepas penugasannya. Anda melanjutkan di akun pribadi Anda sendiri. Untuk kembali, admin harus mengundang Anda lagi.",
+      "leaving": "Keluar...",
+      "leaveFailed": "Gagal keluar dari akun",
+      "leftToast": "Anda telah keluar dari {account}"
     },
     "invite": {
       "inviteCreated": "Undangan dibuat",
@@ -2569,7 +2610,9 @@
       "accountUnresolved": "Akun Anda tidak bisa dikenali."
     },
     "media": {
-      "noAttachment": "Pesan ini tidak punya lampiran."
+      "noAttachment": "Pesan ini tidak punya lampiran.",
+      "foreignObject": "Lampiran ini milik akun lain.",
+      "signFailed": "Tidak dapat menyiapkan lampiran untuk dikirim."
     },
     "ai": {
       "timeout": "Penyedia AI terlalu lama merespons.",
@@ -2640,7 +2683,8 @@
       "conversationNotInAccount": "percakapan bukan milik akun ini",
       "noContactForConversation": "tidak bisa menemukan percakapan: tidak ada kontak",
       "noConversation": "tidak bisa mengirim: kontak belum punya percakapan",
-      "tagAddedNoConversation": "otomatisasi tag_added tidak bisa mengirim: kontak belum punya percakapan"
+      "tagAddedNoConversation": "otomatisasi tag_added tidak bisa mengirim: kontak belum punya percakapan",
+      "supersededByNewerRun": "digantikan oleh eksekusi automation yang lebih baru untuk kontak yang sama"
     }
   },
   "Validation": {
@@ -2844,7 +2888,11 @@
       "nameTooLong": "Nama akun maksimal {max} karakter",
       "updateFailed": "Gagal memperbarui akun",
       "transferFailed": "Gagal memindahkan kepemilikan",
-      "newOwnerInvalid": "'newOwnerUserId' harus UUID yang valid"
+      "newOwnerInvalid": "'newOwnerUserId' harus UUID yang valid",
+      "leave": {
+        "ownerCannotLeave": "Pemilik akun tidak dapat keluar; pindahkan kepemilikan terlebih dahulu",
+        "failed": "Gagal keluar dari akun"
+      }
     },
     "invitations": {
       "redeemFailed": "Gagal memakai undangan",
@@ -2951,7 +2999,8 @@
     },
     "media": {
       "idRequired": "ID media wajib diisi",
-      "fetchFailed": "Gagal mengambil media"
+      "fetchFailed": "Gagal mengambil media",
+      "notFound": "Media tidak ditemukan"
     },
     "react": {
       "idEmojiRequired": "message_id dan emoji wajib diisi",
@@ -2994,5 +3043,9 @@
       "metaApiStatus": "Kesalahan API Meta: {status}",
       "syncFailed": "Gagal sinkron template"
     }
+  },
+  "PhoneCountrySelect": {
+    "label": "Negara nomor telepon",
+    "allCountries": "Semua negara"
   }
 }
