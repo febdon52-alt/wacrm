@@ -549,5 +549,28 @@ export async function sendMessageToConversation(
     );
   }
 
+  // A human just wrote in this thread: switch the AI auto-reply off here so
+  // the bot never talks over the seller. It stays off until someone presses
+  // "Kembalikan ke AI" in the inbox banner. Only for a real agent from the
+  // inbox (senderId set), and not for a template — a template is how a seller
+  // opens a conversation, not a sign they are handling the chat. Clearing the
+  // handoff note marks the thread as human-owned. Best-effort.
+  if (senderId && messageType !== 'template') {
+    try {
+      const { error: pauseAiErr } = await db
+        .from('conversations')
+        .update({ ai_autoreply_disabled: true, ai_handoff_summary: null })
+        .eq('id', conversationId);
+      if (pauseAiErr) {
+        console.error('[ai] pause-on-agent-send failed:', pauseAiErr.message);
+      }
+    } catch (err) {
+      console.error(
+        '[ai] pause-on-agent-send threw:',
+        err instanceof Error ? err.message : err
+      );
+    }
+  }
+
   return { messageId: messageRecord.id, whatsappMessageId: waMessageId };
 }

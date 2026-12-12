@@ -528,12 +528,12 @@
       "addNotePlaceholder": "Tambah catatan..."
     },
     "aiBanner": {
-      "pausedTitle": "Asisten AI dijeda di chat ini",
+      "pausedTitle": "AI dijeda di chat ini. Pencet \"Kembalikan ke AI\" untuk mengaktifkannya lagi",
       "activeText": "Asisten AI membalas otomatis",
       "takeOver": "Ambil alih",
-      "resume": "Lanjutkan AI",
-      "tookOver": "Anda mengambil alih chat ini.",
-      "resumed": "AI dilanjutkan.",
+      "resume": "Kembalikan ke AI",
+      "tookOver": "Anda mengambil alih chat ini. AI dijeda.",
+      "resumed": "Chat dikembalikan ke AI.",
       "updateError": "Tidak bisa memperbarui asisten AI.",
       "networkError": "Tidak bisa menghubungi server."
     },
