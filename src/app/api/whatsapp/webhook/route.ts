@@ -932,7 +932,9 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  // Button / list taps count too: if no flow or automation consumed the
+  // tap, the AI answers using the option's title text.
+  if (!contentConsumed && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -944,9 +946,11 @@ async function processMessage(
     })
   } else if (
     !contentConsumed &&
-    !interactiveReplyId &&
     !inboundText.trim() &&
-    ['image', 'audio', 'video', 'document', 'sticker', 'location'].includes(
+    [
+      'image', 'audio', 'video', 'document', 'sticker', 'location',
+      'contacts', 'unsupported',
+    ].includes(
       message.type,
     )
   ) {
