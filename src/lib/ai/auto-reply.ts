@@ -80,7 +80,9 @@ export async function dispatchInboundToAiReply(
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+      .select(
+        'assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_handoff_summary',
+      )
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr || !conv) return
@@ -93,6 +95,11 @@ export async function dispatchInboundToAiReply(
     //  - Human-owned thread (assigned / handed off): the AI steps back in
     //    only once nobody has written for AI_HANDOFF_PATIENCE_MIN minutes.
     const owned = !!conv.assigned_agent_id || !!conv.ai_autoreply_disabled
+    // Paused by a human (the seller replied, or pressed "Ambil alih"): there is
+    // no handoff note, so the AI stays silent until "Kembalikan ke AI". A
+    // pause the AI itself caused (handoff note present) is different — the
+    // customer is waiting for a human, so the patience rule below still applies.
+    if (conv.ai_autoreply_disabled && !conv.ai_handoff_summary) return
     if (owned && !aiReplyWhenOwned()) return
     const lastOut = await latestOutbound(db, conversationId)
     if (lastOut) {

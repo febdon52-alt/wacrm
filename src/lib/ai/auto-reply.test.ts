@@ -253,8 +253,15 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.state.rpcCalls).toHaveLength(0)
   })
 
-  it('answers a handed-off (disabled) thread that went quiet', async () => {
-    h.state.conv = { assigned_agent_id: null, ai_autoreply_disabled: true, ai_reply_count: 3 }
+  it('stays silent on a thread a human paused (no handoff note) until resumed', async () => {
+    h.state.conv = { assigned_agent_id: null, ai_autoreply_disabled: true, ai_reply_count: 0, ai_handoff_summary: null }
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('answers an AI-handed-off thread that went quiet (customer is waiting)', async () => {
+    h.state.conv = { assigned_agent_id: null, ai_autoreply_disabled: true, ai_reply_count: 3, ai_handoff_summary: 'AI handed off' }
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).toHaveBeenCalledTimes(1)
     expect(h.state.updates).toHaveLength(0)
