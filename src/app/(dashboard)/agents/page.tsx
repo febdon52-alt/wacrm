@@ -6,6 +6,7 @@ import { Bot, Sparkles, Settings2, BarChart3 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AiPlayground } from '@/components/agents/ai-playground';
 import { AiUsageCard } from '@/components/agents/ai-usage';
+import { AiHealthCard } from '@/components/agents/ai-health';
 import { AiConfig } from '@/components/settings/ai-config';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
@@ -80,7 +81,10 @@ export default function AgentsPage() {
 
           {canViewUsage && (
             <TabsContent value="usage" className="mt-4">
-              <AiUsageCard />
+              <div className="space-y-4">
+                <AiHealthCard />
+                <AiUsageCard />
+              </div>
             </TabsContent>
           )}
         </Tabs>

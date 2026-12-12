@@ -942,6 +942,24 @@ async function processMessage(
       // the reply is generated.
       inboundMessageId: message.id,
     })
+  } else if (
+    !contentConsumed &&
+    !interactiveReplyId &&
+    !inboundText.trim() &&
+    ['image', 'audio', 'video', 'document', 'sticker', 'location'].includes(
+      message.type,
+    )
+  ) {
+    // Media with no caption: the AI can't read it, but the customer must
+    // not be ignored — ask them to type their question.
+    await dispatchInboundToAiReply({
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      configOwnerUserId,
+      inboundMessageId: message.id,
+      nonText: true,
+    })
   }
 
   // message.received webhook (public API). Awaited — not fire-and-forget

@@ -2400,6 +2400,14 @@
       "byModel": "By model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# call} other {# calls}}",
       "partialWindow": "Showing a partial window — usage is high enough that only the most recent records are summarized here."
+    },
+    "health": {
+      "title": "AI reply health (24 hours)",
+      "unanswered": "Waiting for a reply",
+      "handoffs": "Handed to a human",
+      "aiReplies": "AI replies sent",
+      "unansweredHint": "Customers whose last message has had no reply for over 5 minutes.",
+      "loadFailed": "Could not load AI health."
     }
   },
   "Interactive": {
@@ -2458,7 +2466,10 @@
   },
   "Handoff": {
     "summary": "🤖 AI agent handed off {count, plural, =0 {without replying} =1 {after # reply} other {after # replies}}.",
-    "lastMessage": " Last customer message: “{message}”"
+    "lastMessage": " Last customer message: “{message}”",
+    "holding": "Thank you for your message. Our team has received it and will reply shortly.",
+    "holdingAfterHours": "Thank you for your message. Our team is currently offline and will reply from {time}.",
+    "askText": "Sorry, I can't open images, voice notes or files yet. Could you type your question? Our team will also help as soon as possible."
   },
   "Metadata": {
     "description": "Self-hostable CRM template for WhatsApp."

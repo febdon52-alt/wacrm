@@ -2400,6 +2400,14 @@
       "byModel": "모델별",
       "modelCalls": "{tokens} 토큰 · 호출 {count}회",
       "partialWindow": "일부 기간만 표시 중 — 사용량이 많아 최근 기록만 요약되었습니다."
+    },
+    "health": {
+      "title": "AI 답변 상태 (24시간)",
+      "unanswered": "답변 대기 중",
+      "handoffs": "상담원에게 전달됨",
+      "aiReplies": "전송된 AI 답변",
+      "unansweredHint": "마지막 메시지가 5분 넘게 답변되지 않은 고객입니다.",
+      "loadFailed": "AI 상태를 불러오지 못했습니다."
     }
   },
   "Interactive": {
@@ -2458,7 +2466,10 @@
   },
   "Handoff": {
     "summary": "🤖 AI 에이전트가 {count, plural, =0 {답변하지 않고} other {#회 답변 후}} 대화를 상담원에게 전달했습니다.",
-    "lastMessage": " 고객의 마지막 메시지: “{message}”"
+    "lastMessage": " 고객의 마지막 메시지: “{message}”",
+    "holding": "메시지 감사합니다. 담당 팀이 확인하여 곧 답변드리겠습니다.",
+    "holdingAfterHours": "메시지 감사합니다. 현재 운영 시간이 아니며 {time}부터 답변드리겠습니다.",
+    "askText": "죄송합니다. 아직 이미지, 음성 메시지, 파일을 열 수 없습니다. 질문을 글로 남겨 주시겠어요? 담당 팀도 최대한 빨리 도와드리겠습니다."
   },
   "Metadata": {
     "description": "직접 호스팅할 수 있는 WhatsApp용 CRM 템플릿입니다."

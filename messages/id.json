@@ -2400,6 +2400,14 @@
       "byModel": "Per model",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# panggilan} other {# panggilan}}",
       "partialWindow": "Hanya sebagian data — pemakaian tinggi sehingga hanya catatan terbaru yang diringkas."
+    },
+    "health": {
+      "title": "Kesehatan balasan AI (24 jam)",
+      "unanswered": "Menunggu balasan",
+      "handoffs": "Diserahkan ke manusia",
+      "aiReplies": "Balasan AI terkirim",
+      "unansweredHint": "Pelanggan yang pesan terakhirnya belum dibalas lebih dari 5 menit.",
+      "loadFailed": "Gagal memuat kesehatan AI."
     }
   },
   "Interactive": {
@@ -2458,7 +2466,10 @@
   },
   "Handoff": {
     "summary": "🤖 Agen AI menyerahkan chat {count, plural, =0 {tanpa membalas} =1 {setelah # balasan} other {setelah # balasan}}.",
-    "lastMessage": " Pesan terakhir pelanggan: “{message}”"
+    "lastMessage": " Pesan terakhir pelanggan: “{message}”",
+    "holding": "Terima kasih sudah menghubungi kami, Kak. Pesan Kakak sudah kami terima dan tim kami akan segera membalas.",
+    "holdingAfterHours": "Terima kasih sudah menghubungi kami, Kak. Saat ini tim kami sedang di luar jam layanan dan akan membalas mulai pukul {time}.",
+    "askText": "Maaf Kak, saya belum bisa membuka gambar, voice note, atau file. Boleh Kakak tuliskan pertanyaannya? Tim kami juga akan membantu secepatnya."
   },
   "Metadata": {
     "description": "CRM WhatsApp yang bisa dipasang sendiri."

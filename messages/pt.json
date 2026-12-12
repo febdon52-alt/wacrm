@@ -2400,6 +2400,14 @@
       "byModel": "Por modelo",
       "modelCalls": "{tokens} tok · {count, plural, =1 {# chamada} other {# chamadas}}",
       "partialWindow": "Exibindo uma janela parcial — o uso é alto o suficiente para que apenas os registros mais recentes sejam resumidos aqui."
+    },
+    "health": {
+      "title": "Saúde das respostas de IA (24 h)",
+      "unanswered": "Aguardando resposta",
+      "handoffs": "Passadas a uma pessoa",
+      "aiReplies": "Respostas de IA enviadas",
+      "unansweredHint": "Clientes cuja última mensagem está há mais de 5 minutos sem resposta.",
+      "loadFailed": "Não foi possível carregar a saúde da IA."
     }
   },
   "Interactive": {
@@ -2458,7 +2466,10 @@
   },
   "Handoff": {
     "summary": "🤖 O agente de IA transferiu a conversa {count, plural, =0 {sem responder} =1 {após # resposta} other {após # respostas}}.",
-    "lastMessage": " Última mensagem do cliente: “{message}”"
+    "lastMessage": " Última mensagem do cliente: “{message}”",
+    "holding": "Obrigado pela sua mensagem. Nossa equipe a recebeu e responderá em breve.",
+    "holdingAfterHours": "Obrigado pela sua mensagem. Nossa equipe está fora do horário e responderá a partir das {time}.",
+    "askText": "Desculpe, ainda não consigo abrir imagens, áudios ou arquivos. Pode digitar sua pergunta? Nossa equipe também ajudará assim que possível."
   },
   "Metadata": {
     "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."

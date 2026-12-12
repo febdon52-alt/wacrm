@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
     rpcCalls: [] as { name: string; args: unknown }[],
     latestInbound: [] as { message_id: string }[],
+    latestOutbound: [] as { sender_type: string; ai_generated: boolean; created_at: string }[],
   },
 }))
 
@@ -47,12 +48,20 @@ vi.mock('./admin-client', () => ({
         return chain
       }
       if (table === 'messages') {
+        let outbound = false
         const chain = {
           select: () => chain,
           eq: () => chain,
+          in: () => {
+            outbound = true
+            return chain
+          },
           order: () => chain,
           limit: () =>
-            Promise.resolve({ data: h.state.latestInbound, error: null }),
+            Promise.resolve({
+              data: outbound ? h.state.latestOutbound : h.state.latestInbound,
+              error: null,
+            }),
         }
         return chain
       }
@@ -86,6 +95,7 @@ vi.mock('./admin-client', () => ({
   }),
 }))
 
+process.env.AI_REPLY_DEBOUNCE_MS = '0'
 import { dispatchInboundToAiReply } from './auto-reply'
 
 const ARGS = {
@@ -119,6 +129,7 @@ beforeEach(() => {
     ai_reply_count: 0,
   }
   h.state.autoResponders = []
+  h.state.latestOutbound = []
   h.state.claim = true
   h.state.updatePayload = null
   h.state.updates = []
@@ -158,12 +169,27 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(systemPrompt).toContain('Returns accepted within 30 days.')
   })
 
-  it('stands down when an active message-level automation exists', async () => {
-    h.state.autoResponders = [{ id: 'auto-1' }]
+  it('stands down when a flow/automation just replied to this inbound', async () => {
+    h.state.latestOutbound = [
+      { sender_type: 'bot', ai_generated: false, created_at: new Date().toISOString() },
+    ]
     await dispatchInboundToAiReply(ARGS)
     expect(h.generateReply).not.toHaveBeenCalled()
     expect(h.engineSendText).not.toHaveBeenCalled()
-    expect(h.sendTypingIndicator).not.toHaveBeenCalled()
+  })
+
+  it('stands down while a human agent wrote recently', async () => {
+    h.state.latestOutbound = [
+      { sender_type: 'agent', ai_generated: false, created_at: new Date().toISOString() },
+    ]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.generateReply).not.toHaveBeenCalled()
+  })
+
+  it('asks the customer to type when the inbound is an image / voice note', async () => {
+    await dispatchInboundToAiReply({ ...ARGS, nonText: true })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
   it('does not send when the atomic slot claim loses the race', async () => {
@@ -208,35 +234,43 @@ describe('dispatchInboundToAiReply — eligibility gates', () => {
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('skips when a human agent is assigned', async () => {
-    h.state.conv = {
-      assigned_agent_id: 'agent-9',
-      ai_autoreply_disabled: false,
-      ai_reply_count: 0,
-    }
-    await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
-    expect(h.sendTypingIndicator).not.toHaveBeenCalled()
-  })
-
-  it('skips when auto-reply was disabled on this conversation', async () => {
-    h.state.conv = {
-      assigned_agent_id: null,
-      ai_autoreply_disabled: true,
-      ai_reply_count: 0,
-    }
+  it('stays out of an assigned thread while the human is active', async () => {
+    h.state.conv = { assigned_agent_id: 'agent-1', ai_autoreply_disabled: false, ai_reply_count: 0 }
+    h.state.latestOutbound = [
+      { sender_type: 'agent', ai_generated: false, created_at: new Date().toISOString() },
+    ]
     await dispatchInboundToAiReply(ARGS)
     expect(h.engineSendText).not.toHaveBeenCalled()
   })
 
-  it('skips when the per-conversation cap is reached', async () => {
+  it('answers an assigned thread nobody has touched for a long time (no slot claim)', async () => {
+    h.state.conv = { assigned_agent_id: 'agent-1', ai_autoreply_disabled: false, ai_reply_count: 0 }
+    h.state.latestOutbound = [
+      { sender_type: 'agent', ai_generated: false, created_at: new Date(Date.now() - 3 * 3600_000).toISOString() },
+    ]
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.state.rpcCalls).toHaveLength(0)
+  })
+
+  it('answers a handed-off (disabled) thread that went quiet', async () => {
+    h.state.conv = { assigned_agent_id: null, ai_autoreply_disabled: true, ai_reply_count: 3 }
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.state.updates).toHaveLength(0)
+  })
+
+  it('hands off with a holding message (not silence) when the cap is reached', async () => {
     h.state.conv = {
       assigned_agent_id: null,
       ai_autoreply_disabled: false,
       ai_reply_count: 3,
     }
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.state.rpcCalls).toHaveLength(0)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
   })
 
   it('skips when there is nothing to reply to', async () => {
@@ -313,10 +347,11 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
 })
 
 describe('dispatchInboundToAiReply — handoff', () => {
-  it('disables auto-reply, writes a summary, and does not send on handoff', async () => {
+  it('sends a holding message, disables auto-reply and writes a summary on an empty handoff', async () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText.mock.calls[0][0].text).toBeTruthy()
     expect(h.state.rpcCalls).toHaveLength(0)
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
     expect(h.state.updatePayload?.ai_handoff_summary).toContain(
@@ -324,6 +359,21 @@ describe('dispatchInboundToAiReply — handoff', () => {
     )
     // No handoff target configured → conversation left unassigned.
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
+  })
+
+  it('sends the model\'s own message on a handoff that carries text', async () => {
+    h.generateReply.mockResolvedValue({ text: 'Saya teruskan ke tim ya, Kak.', handoff: true })
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText.mock.calls[0][0].text).toBe('Saya teruskan ke tim ya, Kak.')
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
+  it('still answers the customer when the LLM call fails', async () => {
+    h.generateReply.mockRejectedValue(new Error('provider down'))
+    await dispatchInboundToAiReply(ARGS)
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.state.rpcCalls).toHaveLength(0)
+    expect(h.state.updates).toHaveLength(0)
   })
 
   it('routes to the configured handoff agent on handoff', async () => {
