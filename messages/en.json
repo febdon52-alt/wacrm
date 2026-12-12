@@ -547,7 +547,18 @@
       "removeTag": "Remove {tag}",
       "tagUpdateFailed": "Could not update contact tags.",
       "noDeals": "No deals",
-      "addNotePlaceholder": "Add a note..."
+      "addNotePlaceholder": "Add a note...",
+      "createTag": {
+        "menu": "Create new label…",
+        "title": "Create a new label",
+        "description": "Labels group your buyers. The new label is attached to this contact right away.",
+        "placeholder": "Label name, e.g. Loyal customer",
+        "nameRequired": "Enter a label name first.",
+        "created": "Label \"{name}\" created and added.",
+        "failed": "Could not create the label.",
+        "cancel": "Cancel",
+        "create": "Create and add"
+      }
     },
     "aiBanner": {
       "pausedTitle": "AI assistant is paused here",

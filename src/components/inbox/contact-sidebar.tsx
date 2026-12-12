@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { ContactAvatar } from "@/components/inbox/contact-avatar";
+import { CreateTagDialog } from "@/components/inbox/create-tag-dialog";
 import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import { canSendMessages } from "@/lib/auth/roles";
+import { canEditSettings, canSendMessages } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 import type { Contact, Deal, ContactNote, Tag } from "@/types";
 import {
@@ -46,8 +47,11 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
   const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
 
-  const { accountId, accountRole } = useAuth();
+  const { accountId, accountRole, user } = useAuth();
   const canManageContactTags = accountRole ? canSendMessages(accountRole) : false;
+  // Creating a brand-new label needs admin rights (tags_insert policy).
+  const canCreateTags = accountRole ? canEditSettings(accountRole) : false;
+  const [createTagOpen, setCreateTagOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [notes, setNotes] = useState<ContactNote[]>([]);
@@ -174,6 +178,16 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
 
   return (
     <div className="flex h-full w-70 flex-col border-l border-border bg-card">
+      <CreateTagDialog
+        open={createTagOpen}
+        onOpenChange={setCreateTagOpen}
+        accountId={accountId ?? null}
+        userId={user?.id ?? null}
+        onCreated={async (tag) => {
+          if (contact) await addContactTag(contact.id, tag.id);
+          await fetchContactData();
+        }}
+      />
       <ScrollArea className="flex-1">
         <div className="p-4">
           {/* Contact Info */}
@@ -265,6 +279,15 @@ export function ContactSidebar({ contact }: ContactSidebarProps) {
                         ))
                       )}
                     </DropdownMenuGroup>
+                    {canCreateTags && (
+                      <DropdownMenuItem
+                        onClick={() => setCreateTagOpen(true)}
+                        className="text-sm font-medium text-primary"
+                      >
+                        <Plus className="h-3 w-3" />
+                        {tSidebar("createTag.menu")}
+                      </DropdownMenuItem>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}

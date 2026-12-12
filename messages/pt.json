@@ -547,7 +547,18 @@
       "removeTag": "Remover {tag}",
       "tagUpdateFailed": "Não foi possível atualizar as tags do contato.",
       "noDeals": "Sem negócios",
-      "addNotePlaceholder": "Adicionar uma nota..."
+      "addNotePlaceholder": "Adicionar uma nota...",
+      "createTag": {
+        "menu": "Criar novo rótulo…",
+        "title": "Criar novo rótulo",
+        "description": "Rótulos agrupam seus compradores. O novo rótulo é adicionado a este contato imediatamente.",
+        "placeholder": "Nome, ex.: Cliente fiel",
+        "nameRequired": "Digite um nome primeiro.",
+        "created": "Rótulo \"{name}\" criado e adicionado.",
+        "failed": "Não foi possível criar o rótulo.",
+        "cancel": "Cancelar",
+        "create": "Criar e adicionar"
+      }
     },
     "aiBanner": {
       "pausedTitle": "O assistente de IA está pausado aqui",
