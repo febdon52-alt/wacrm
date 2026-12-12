@@ -948,7 +948,9 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  // Button / list taps count too: if no flow or automation consumed the
+  // tap, the AI answers using the option's title text.
+  if (!contentConsumed && inboundText.trim()) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -957,6 +959,26 @@ async function processMessage(
       // Lets the bot show "typing…" (and mark the message read) while
       // the reply is generated.
       inboundMessageId: message.id,
+    })
+  } else if (
+    !contentConsumed &&
+    !inboundText.trim() &&
+    [
+      'image', 'audio', 'video', 'document', 'sticker', 'location',
+      'contacts', 'unsupported',
+    ].includes(
+      message.type,
+    )
+  ) {
+    // Media with no caption: the AI can't read it, but the customer must
+    // not be ignored — ask them to type their question.
+    await dispatchInboundToAiReply({
+      accountId,
+      conversationId: conversation.id,
+      contactId: contactRecord.id,
+      configOwnerUserId,
+      inboundMessageId: message.id,
+      nonText: true,
     })
   }
 

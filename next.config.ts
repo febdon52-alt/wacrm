@@ -63,11 +63,13 @@ const SECURITY_HEADERS = [
   },
 ] as const;
 
-const APP_LOCALE = ["en", "pt", "es", "ko"].includes(process.env.NEXT_PUBLIC_APP_LOCALE ?? "")
-  ? (process.env.NEXT_PUBLIC_APP_LOCALE as string)
-  : "en";
+// Deployment Tokder: bahasa Indonesia sebagai bawaan. Ganti lewat APP_LANGUAGE.
+const APP_LOCALE = ["en", "pt", "es", "ko", "id"].includes(process.env.APP_LANGUAGE ?? "")
+  ? (process.env.APP_LANGUAGE as string)
+  : "id";
 
 const nextConfig: NextConfig = {
+  env: { NEXT_PUBLIC_APP_LOCALE: APP_LOCALE },
   turbopack: {
     resolveAlias: {
       "@app-messages": `./messages/${APP_LOCALE}.json`,

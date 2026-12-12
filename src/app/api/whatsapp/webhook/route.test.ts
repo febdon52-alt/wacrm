@@ -542,9 +542,9 @@ describe('inbound webhook: template quick-reply buttons (#478)', () => {
       (call) => (call[0] as { triggerType: string }).triggerType,
     )
     expect(triggers).toContain('interactive_reply')
-    // The AI auto-reply must stay out of it — a button tap is not a
-    // free-text question.
-    expect(h.dispatchInboundToAiReply).not.toHaveBeenCalled()
+    // No flow consumed the tap, so the AI answers it (nobody is left
+    // without a reply); a consuming flow would suppress this.
+    expect(h.dispatchInboundToAiReply).toHaveBeenCalledTimes(1)
   })
 
   it('falls back to the label when the template button carries no payload', async () => {

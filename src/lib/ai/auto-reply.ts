@@ -5,6 +5,17 @@ import { retrieveKnowledge } from './knowledge'
 import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
+import { getT } from '@/lib/i18n/translate'
+import {
+  aiDebounceMs,
+  aiHandoffPatienceMs,
+  aiHumanActiveMs,
+  aiReplyWhenOwned,
+} from './defaults'
+import { isOpenNow, parseBusinessHours } from './hours'
+
+/** A flow/automation reply this fresh means it already answered the inbound. */
+const AUTOMATION_QUIET_MS = 60_000
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import {
@@ -26,6 +37,9 @@ interface DispatchArgs {
    *  a typing indicator (which also marks it read) is shown while the
    *  reply is generated. Optional so older callers keep working. */
   inboundMessageId?: string
+  /** True for an image / voice / file / sticker with no text: skip the LLM
+   *  and ask the customer to type their question. */
+  nonText?: boolean
 }
 
 /**
@@ -64,43 +78,41 @@ export async function dispatchInboundToAiReply(
     const config = await loadAiConfig(db, accountId)
     if (!config || !config.autoReplyEnabled) return
 
-    // Deterministic, user-configured responders win over the LLM — the
-    // caller already excludes messages a Flow consumed. Message-level
-    // automations (`new_message_received` / `keyword_match`) are
-    // dispatched independently for this same inbound and may send their
-    // own reply, so if the account has any active one we stand down to
-    // avoid double-texting the customer. (Relationship triggers like
-    // `first_inbound_message` don't count — they're not per-message
-    // auto-responders.)
-    const { data: autoResponders } = await db
-      .from('automations')
-      .select('id')
-      .eq('account_id', accountId)
-      .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1)
-    if (autoResponders && autoResponders.length > 0) return
-
     const { data: conv, error: convErr } = await db
       .from('conversations')
       .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
       .eq('id', conversationId)
       .maybeSingle()
     if (convErr || !conv) return
-    if (conv.assigned_agent_id) return // a human owns this thread
-    if (conv.ai_autoreply_disabled) return // handed off / turned off here
-    // Cheap early-out; the authoritative cap check is the atomic claim
-    // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
 
-    const messages = await buildConversationContext(db, conversationId)
-    if (messages.length === 0) return
+    // Who may speak? Never talk over a human or an automation that already
+    // answered, but never leave the customer hanging either:
+    //  - AI-owned thread: stand down only if an agent wrote in the last
+    //    AI_HUMAN_ACTIVE_MIN minutes, or a flow/automation replied seconds
+    //    ago (they run before us, so their reply already exists).
+    //  - Human-owned thread (assigned / handed off): the AI steps back in
+    //    only once nobody has written for AI_HANDOFF_PATIENCE_MIN minutes.
+    const owned = !!conv.assigned_agent_id || !!conv.ai_autoreply_disabled
+    if (owned && !aiReplyWhenOwned()) return
+    const lastOut = await latestOutbound(db, conversationId)
+    if (lastOut) {
+      const ageMs = Date.now() - new Date(lastOut.created_at).getTime()
+      if (owned) {
+        if (ageMs < aiHandoffPatienceMs()) return
+      } else if (lastOut.sender_type === 'agent') {
+        if (ageMs < aiHumanActiveMs()) return
+      } else if (!lastOut.ai_generated && ageMs < AUTOMATION_QUIET_MS) {
+        return
+      }
+    }
+    const capReached =
+      !owned && (conv.ai_reply_count ?? 0) >= config.autoReplyMaxPerConversation
 
-    // Account-wide throttle on the shared BYO key. The per-conversation
-    // cap bounds one thread; this bounds a burst across many threads (a
-    // marketing blast landing 200 replies at once) so we never run the
-    // owner's key past the provider's rate limit. Over the limit → skip
-    // the auto-reply; the inbound still sits in the inbox for a human.
+    const messages = args.nonText
+      ? []
+      : await buildConversationContext(db, conversationId)
+    if (!args.nonText && messages.length === 0) return
+
     const acctLimit = checkRateLimit(
       `ai-autoreply:${accountId}`,
       RATE_LIMITS.aiAutoReplyAccount,
@@ -112,14 +124,56 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    // Every gate has passed — we're committed to attempting a reply, so
-    // show the customer "typing…" (and mark their message read) while the
-    // retrieval + LLM round trips run. Meta clears the indicator after
-    // 25 s or when our reply lands, whichever is first, so there's
-    // nothing to undo on the handoff / no-text path. Strictly
-    // best-effort: a failed indicator must never cost us the reply.
     if (inboundMessageId) {
       await showTypingIndicator(db, accountId, inboundMessageId)
+    }
+
+    // Debounce: customers often send several short messages in a row.
+    // Wait a moment; if a newer one arrived, its own run answers all.
+    const debounce = aiDebounceMs()
+    if (debounce > 0) await new Promise((r) => setTimeout(r, debounce))
+    if (
+      inboundMessageId &&
+      (await hasNewerInbound(db, conversationId, inboundMessageId))
+    ) {
+      return
+    }
+
+    const open = isOpenNow(parseBusinessHours())
+    const handoffT = getT('Handoff')
+    const hours = parseBusinessHours()
+    const holdingText = open || !hours
+      ? handoffT('holding')
+      : handoffT('holdingAfterHours', { time: hours.startLabel })
+
+    // Image / voice note / file / sticker: the model only sees text, so
+    // ask the customer to type instead of ignoring them.
+    if (args.nonText) {
+      await sendSafely({
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text: handoffT('askText'),
+      })
+      return
+    }
+
+    // Cap reached: skip the LLM entirely and hand off with a holding message.
+    if (capReached) {
+      await handOffToHuman({
+        db,
+        config,
+        conversationId,
+        contactId,
+        accountId,
+        configOwnerUserId,
+        messages,
+        replyCount: conv.ai_reply_count ?? 0,
+        text: holdingText,
+        owned,
+      })
+      return
     }
 
     // Ground the reply in the account's knowledge base (best-effort).
@@ -134,19 +188,36 @@ export async function dispatchInboundToAiReply(
       userPrompt: config.systemPrompt,
       mode: 'auto_reply',
       knowledge,
+      afterHours: !open,
     })
 
-    const { text, handoff, usage } = await generateReply({
-      config,
-      systemPrompt,
-      messages,
-    })
+    let generated: Awaited<ReturnType<typeof generateReply>>
+    try {
+      generated = await generateReply({ config, systemPrompt, messages })
+    } catch (err) {
+      // Provider down / timeout / bad key: the customer must still get an
+      // answer. Send the holding message (no slot consumed, thread stays
+      // on the bot so the next message can be answered normally).
+      console.error('[ai auto-reply] generation failed, sending holding message:', err)
+      if (
+        !inboundMessageId ||
+        !(await hasNewerInbound(db, conversationId, inboundMessageId))
+      ) {
+        await sendSafely({
+          accountId,
+          configOwnerUserId,
+          conversationId,
+          contactId,
+          text: holdingText,
+        })
+      }
+      return
+    }
+    const { text, handoff, usage } = generated
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
     // swallows its own errors, so the floating promise can't reject.
-    // Logged regardless of handoff — the provider call happened either
-    // way.
     void logAiUsage(db, {
       accountId,
       conversationId,
@@ -156,38 +227,29 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    if (handoff || !text) {
-      // The model can't (or shouldn't) answer — stop auto-replying on
-      // this thread and hand it to a human. We (a) pause the bot here
-      // (sticky until re-enabled), (b) route the conversation to the
-      // configured handoff agent — null leaves it in the shared queue —
-      // and (c) leave a short internal note so whoever picks it up has
-      // context. Assigning fires the `on_conversation_assigned` trigger,
-      // which notifies the agent.
-      const summary = buildHandoffSummary({
-        messages,
-        replyCount: conv.ai_reply_count ?? 0,
-      })
-      await db
-        .from('conversations')
-        .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
-        .eq('id', conversationId)
-      // Only set the assignee when a target is configured AND the thread
-      // isn't already owned — never stomp an existing human assignment.
-      if (config.handoffAgentId) {
-        await db
-          .from('conversations')
-          .update({ assigned_agent_id: config.handoffAgentId })
-          .eq('id', conversationId)
-          .is('assigned_agent_id', null)
-      }
-      return
-    }
-
     if (
       inboundMessageId &&
       (await hasNewerInbound(db, conversationId, inboundMessageId))
     ) {
+      return
+    }
+
+    if (handoff || !text) {
+      // The model can't (or shouldn't) fully answer. The customer still
+      // gets a message — the model's own text when it wrote one, else the
+      // holding message — and then the thread goes to a human.
+      await handOffToHuman({
+        db,
+        config,
+        conversationId,
+        contactId,
+        accountId,
+        configOwnerUserId,
+        messages,
+        replyCount: conv.ai_reply_count ?? 0,
+        text: text || holdingText,
+        owned,
+      })
       return
     }
 
@@ -196,6 +258,19 @@ export async function dispatchInboundToAiReply(
     // another inbound just took the last slot, `claimed` is false and we
     // skip the send. (We consume a slot slightly before the send lands —
     // fail-safe: under-reply rather than over-reply.)
+    // Human-owned threads aren't metered by the per-conversation cap (the
+    // RPC refuses assigned/disabled threads by design).
+    if (owned) {
+      await sendSafely({
+        accountId,
+        configOwnerUserId,
+        conversationId,
+        contactId,
+        text,
+      })
+      return
+    }
+
     const { data: claimed, error: claimErr } = await db.rpc(
       'claim_ai_reply_slot',
       {
@@ -211,7 +286,11 @@ export async function dispatchInboundToAiReply(
       console.error('[ai auto-reply] claim_ai_reply_slot failed:', claimErr)
       return
     }
-    if (claimed !== true) return
+    if (claimed !== true) {
+      // Lost the cap race or a human just took over; the thread owner /
+      // newer run handles it.
+      return
+    }
 
     await engineSendText({
       accountId,
@@ -265,4 +344,87 @@ async function showTypingIndicator(
   } catch (err) {
     console.warn('[ai auto-reply] typing indicator failed (continuing):', err)
   }
+}
+
+async function sendSafely(args: {
+  accountId: string
+  configOwnerUserId: string
+  conversationId: string
+  contactId: string
+  text: string
+}): Promise<void> {
+  try {
+    await engineSendText({
+      accountId: args.accountId,
+      userId: args.configOwnerUserId,
+      conversationId: args.conversationId,
+      contactId: args.contactId,
+      text: args.text,
+      aiGenerated: true,
+    })
+  } catch (err) {
+    console.error('[ai auto-reply] send failed:', err)
+  }
+}
+
+/**
+ * Tell the customer something, then stop the bot on this thread and route
+ * it to the handoff agent (or the shared queue) with an internal note.
+ * Assigning fires `on_conversation_assigned`, which notifies the agent.
+ */
+async function handOffToHuman(args: {
+  db: ReturnType<typeof supabaseAdmin>
+  config: { handoffAgentId: string | null }
+  conversationId: string
+  contactId: string
+  accountId: string
+  configOwnerUserId: string
+  messages: Parameters<typeof buildHandoffSummary>[0]['messages']
+  replyCount: number
+  text: string
+  /** Already human-owned: just talk, don't re-assign or rewrite the note. */
+  owned?: boolean
+}): Promise<void> {
+  const { db, config, conversationId } = args
+  await sendSafely(args)
+  if (args.owned) return
+  const summary = buildHandoffSummary({
+    messages: args.messages,
+    replyCount: args.replyCount,
+  })
+  await db
+    .from('conversations')
+    .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
+    .eq('id', conversationId)
+  // Only assign when a target is configured AND the thread isn't already
+  // owned — never stomp an existing human assignment.
+  if (config.handoffAgentId) {
+    await db
+      .from('conversations')
+      .update({ assigned_agent_id: config.handoffAgentId })
+      .eq('id', conversationId)
+      .is('assigned_agent_id', null)
+  }
+}
+
+interface OutboundRow {
+  sender_type: 'agent' | 'bot'
+  ai_generated: boolean | null
+  created_at: string
+}
+
+/** The most recent message we or a human sent on this thread (null if none / on error). */
+async function latestOutbound(
+  db: ReturnType<typeof supabaseAdmin>,
+  conversationId: string,
+): Promise<OutboundRow | null> {
+  const { data, error } = await db
+    .from('messages')
+    .select('sender_type, ai_generated, created_at')
+    .eq('conversation_id', conversationId)
+    .in('sender_type', ['agent', 'bot'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+  if (error || !data || data.length === 0) return null
+  return data[0] as OutboundRow
 }
