@@ -558,7 +558,7 @@
       "resumed": "IA retomada.",
       "updateError": "Não foi possível atualizar o assistente de IA.",
       "networkError": "Não foi possível conectar ao servidor.",
-      "handedOffTitle": "PASSADO AO ADMIN — este comprador aguarda sua resposta. O aviso some ao responder."
+      "handedOffTitle": "Este comprador pediu um administrador. Responda para assumir; o aviso some ao responder."
     }
   },
   "PhoneCountrySelect": {

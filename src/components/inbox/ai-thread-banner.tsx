@@ -157,7 +157,7 @@ function Banner({
         tone === "primary"
           ? "border-primary/20 bg-primary/5"
           : tone === "alert"
-            ? "border-destructive/40 bg-destructive/10"
+            ? "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10"
             : "border-border bg-muted/40",
       )}
     >

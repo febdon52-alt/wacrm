@@ -558,7 +558,7 @@
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
       "networkError": "서버에 연결할 수 없습니다.",
-      "handedOffTitle": "관리자에게 전달됨 — 이 구매자가 답변을 기다립니다. 답변하면 표시가 사라집니다."
+      "handedOffTitle": "이 구매자가 관리자를 요청했습니다. 답변하면 이 안내는 사라집니다."
     }
   },
   "PhoneCountrySelect": {
