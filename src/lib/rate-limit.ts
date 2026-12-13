@@ -93,6 +93,40 @@ export function checkRateLimit(
 }
 
 /**
+ * Cross-instance limiter for sensitive endpoints (public invitation
+ * lookups, API keys, sends). The in-memory bucket still runs first as a
+ * free fast path; the shared Postgres counter (`rate_limit_hit`, migration
+ * 070) then makes the budget hold across serverless instances. If the
+ * database call fails for any reason it degrades to the in-memory verdict,
+ * so a broken counter can never lock real users out.
+ */
+export async function checkRateLimitDurable(
+  key: string,
+  opts: RateLimitOptions,
+): Promise<RateLimitResult> {
+  const local = checkRateLimit(key, opts);
+  if (!local.success) return local;
+  try {
+    const { supabaseAdmin } = await import('@/lib/ai/admin-client');
+    const { data, error } = await supabaseAdmin().rpc('rate_limit_hit', {
+      p_key: key,
+      p_limit: opts.limit,
+      p_window_ms: opts.windowMs,
+    });
+    const row = Array.isArray(data) ? data[0] : data;
+    if (error || !row || typeof row.allowed !== 'boolean') return local;
+    return {
+      success: row.allowed,
+      remaining: Math.min(local.remaining, Number(row.remaining) || 0),
+      reset: row.reset_at ? new Date(row.reset_at).getTime() : local.reset,
+      limit: opts.limit,
+    };
+  } catch {
+    return local;
+  }
+}
+
+/**
  * Standard 429 response with the headers clients expect (RFC 6585 +
  * draft-ietf-httpapi-ratelimit-headers). Callers just `return` this.
  */

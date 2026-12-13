@@ -151,7 +151,11 @@ export function WhatsAppConfig() {
       // remains accurate.
       const { data, error } = await supabase
         .from('whatsapp_config')
-        .select('*')
+        // Explicit columns: the encrypted access_token never needs to reach
+        // the browser, the UI only shows a mask for it.
+        .select(
+          'id, user_id, account_id, phone_number_id, waba_id, verify_token, status, connected_at, registered_at, subscribed_apps_at, last_registration_error, mirror_inbound_media',
+        )
         .eq('account_id', acctId)
         .maybeSingle();
 
@@ -160,7 +164,7 @@ export function WhatsAppConfig() {
       }
 
       if (data) {
-        setConfig(data);
+        setConfig({ ...data, access_token: '' } as WhatsAppConfigType);
         setPhoneNumberId(data.phone_number_id || '');
         setWabaId(data.waba_id || '');
         setAccessToken(MASKED_TOKEN);
